@@ -1,0 +1,1332 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Next Up</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link
+    href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&display=swap"
+    rel="stylesheet">
+  <style>
+    :root {
+      --bg: #EDEFF2;
+      --surface: #FFFFFF;
+      --text: #1B1F27;
+      --text-muted: #5C6472;
+      --accent: #C9791E;
+      --accent-soft: #C9791E1A;
+      --danger: #C05048;
+      --success: #3F8F63;
+      --border: #D7DAE0;
+      box-sizing: border-box;
+      padding-top: env(safe-area-inset-top, 0px);
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        --bg: #14181F;
+        --surface: #1D2330;
+        --text: #EDEEF0;
+        --text-muted: #8A93A3;
+        --accent: #E8A33D;
+        --accent-soft: #E8A33D22;
+        --danger: #D9695F;
+        --success: #5FAE7C;
+        --border: #2A3140;
+      }
+    }
+
+    :root[data-theme="dark"] {
+      --bg: #14181F;
+      --surface: #1D2330;
+      --text: #EDEEF0;
+      --text-muted: #8A93A3;
+      --accent: #E8A33D;
+      --accent-soft: #E8A33D22;
+      --danger: #D9695F;
+      --success: #5FAE7C;
+      --border: #2A3140;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-padding-top: env(safe-area-inset-top, 0px);
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      line-height: 1.5;
+      min-height: 100%;
+    }
+
+    .wrap {
+      max-width: 640px;
+      margin: 0 auto;
+      padding: 48px 20px 80px;
+    }
+
+    header {
+      margin-bottom: 32px;
+    }
+
+    h1 {
+      font-family: 'Fraunces', serif;
+      font-weight: 600;
+      font-size: 2rem;
+      margin: 0 0 6px;
+      letter-spacing: -0.01em;
+    }
+
+    .tagline {
+      color: var(--text-muted);
+      margin: 0;
+      font-size: 0.95rem;
+      max-width: 46ch;
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 28px;
+      margin-bottom: 24px;
+    }
+
+    /* Decision panel states */
+    .decision-empty,
+    .decision-idle {
+      text-align: center;
+      padding: 20px 10px;
+    }
+
+    .decision-empty p,
+    .decision-idle p {
+      color: var(--text-muted);
+      margin: 0 0 18px;
+    }
+
+    .btn {
+      font-family: inherit;
+      font-size: 0.95rem;
+      font-weight: 600;
+      padding: 12px 22px;
+      border-radius: 7px;
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: transform 0.08s ease, opacity 0.15s ease;
+    }
+
+    .btn:active {
+      transform: scale(0.97);
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #17130A;
+    }
+
+    .btn-outline {
+      background: transparent;
+      border-color: var(--border);
+      color: var(--text);
+    }
+
+    .btn-danger {
+      background: transparent;
+      border-color: var(--danger);
+      color: var(--danger);
+    }
+
+    .btn-success {
+      background: var(--success);
+      color: #0E1912;
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      justify-content: center;
+      margin-top: 6px;
+    }
+
+    .assigned-label {
+      text-transform: none;
+      color: var(--text-muted);
+      font-size: 0.85rem;
+      margin: 0 0 8px;
+    }
+
+    .assigned-name {
+      font-family: 'Fraunces', serif;
+      font-weight: 600;
+      font-size: 1.7rem;
+      margin: 0 0 22px;
+      line-height: 1.2;
+    }
+
+    .timer-display {
+      font-family: 'Fraunces', serif;
+      font-variant-numeric: tabular-nums;
+      font-size: 3.2rem;
+      font-weight: 600;
+      color: var(--accent);
+      margin: 0 0 14px;
+    }
+
+    .progress-track {
+      height: 6px;
+      border-radius: 4px;
+      background: var(--border);
+      overflow: hidden;
+      margin-bottom: 24px;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: var(--accent);
+      width: 100%;
+      transition: width 1s linear;
+    }
+
+    .decision-note {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      margin-top: 14px;
+    }
+
+    /* Add task form */
+    .form-grid {
+      display: grid;
+      gap: 14px;
+    }
+
+    label {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      display: block;
+      margin-bottom: 6px;
+    }
+
+    input[type="text"],
+    input[type="number"] {
+      width: 100%;
+      font-family: inherit;
+      font-size: 0.95rem;
+      padding: 10px 12px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+    }
+
+    .slider-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .slider-val {
+      width: 28px;
+      text-align: right;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .two-col {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .checkbox-row input {
+      width: 16px;
+      height: 16px;
+      accent-color: var(--accent);
+    }
+
+    .checkbox-row label {
+      margin: 0;
+      font-weight: 500;
+      color: var(--text);
+    }
+
+    .sub-setting {
+      margin-left: 24px;
+      padding-left: 14px;
+      border-left: 2px solid var(--border);
+      margin-top: 4px;
+    }
+
+    select {
+      font-family: inherit;
+      font-size: 0.9rem;
+      padding: 9px 10px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      width: 100%;
+    }
+
+    h2 {
+      font-family: 'Fraunces', serif;
+      font-size: 1.15rem;
+      font-weight: 600;
+      margin: 0 0 16px;
+    }
+
+    /* Task list */
+    .task-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .task-row:last-child {
+      border-bottom: none;
+    }
+
+    .task-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .task-name {
+      font-weight: 600;
+      font-size: 0.95rem;
+    }
+
+    .task-meta {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .weight-bar-track {
+      height: 5px;
+      border-radius: 3px;
+      background: var(--border);
+      margin-top: 6px;
+      overflow: hidden;
+    }
+
+    .weight-bar-fill {
+      height: 100%;
+      background: var(--accent);
+    }
+
+    .task-del {
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      cursor: pointer;
+      font-size: 1.1rem;
+      padding: 4px 8px;
+      line-height: 1;
+    }
+
+    .task-del:hover {
+      color: var(--danger);
+    }
+
+    .task-actions {
+      display: flex;
+      gap: 2px;
+      flex-shrink: 0;
+    }
+
+    .task-edit {
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      cursor: pointer;
+      font-size: 0.95rem;
+      padding: 4px 8px;
+      line-height: 1;
+    }
+
+    .task-edit:hover {
+      color: var(--accent);
+    }
+
+    .task-next-step {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      margin-top: 3px;
+      font-style: italic;
+    }
+
+    .empty-list {
+      color: var(--text-muted);
+      font-size: 0.9rem;
+      text-align: center;
+      padding: 10px 0;
+    }
+
+    .next-step-note {
+      font-size: 0.9rem;
+      color: var(--text-muted);
+      font-style: italic;
+      margin: -14px 0 22px;
+    }
+
+    .inline-edit {
+      text-align: left;
+      max-width: 340px;
+      margin: 0 auto 18px;
+    }
+
+    .inline-edit label {
+      margin-bottom: 4px;
+    }
+
+    .data-note {
+      color: var(--text-muted);
+      font-size: 0.88rem;
+      margin: 0 0 14px;
+    }
+
+    .data-status {
+      font-size: 0.85rem;
+      margin: 12px 0 0;
+      min-height: 1.2em;
+      color: var(--success);
+    }
+
+    .data-status.error {
+      color: var(--danger);
+    }
+
+    .log-list {
+      max-height: 260px;
+      overflow-y: auto;
+    }
+
+    .log-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 9px 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.88rem;
+    }
+
+    .log-row:last-child {
+      border-bottom: none;
+    }
+
+    .log-date {
+      color: var(--text-muted);
+      font-size: 0.78rem;
+      white-space: nowrap;
+    }
+
+    .footer-note {
+      color: var(--text-muted);
+      font-size: 0.8rem;
+      text-align: center;
+      margin-top: 8px;
+    }
+
+    .how-it-works-link {
+      background: none;
+      border: none;
+      color: var(--accent);
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      padding: 0;
+      margin-top: 10px;
+    }
+
+    .session-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 16px;
+      margin-bottom: 20px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.85rem;
+    }
+
+    .session-clock {
+      font-variant-numeric: tabular-nums;
+      font-weight: 600;
+    }
+
+    .session-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .btn-sm {
+      padding: 6px 12px;
+      font-size: 0.8rem;
+    }
+
+    .summary-list {
+      text-align: left;
+      margin: 0 auto 18px;
+      padding: 0;
+      list-style: none;
+      max-width: 320px;
+    }
+
+    .summary-list li {
+      padding: 8px 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.92rem;
+    }
+
+    .summary-list li:last-child {
+      border-bottom: none;
+    }
+
+    .summary-stats {
+      display: flex;
+      justify-content: center;
+      gap: 28px;
+      margin-bottom: 22px;
+    }
+
+    .summary-stat-num {
+      font-family: 'Fraunces', serif;
+      font-size: 1.6rem;
+      font-weight: 600;
+      color: var(--accent);
+    }
+
+    .summary-stat-label {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(10, 10, 12, 0.6);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 50;
+    }
+
+    .modal {
+      max-width: 480px;
+      width: 100%;
+      max-height: 85vh;
+      overflow-y: auto;
+      text-align: left;
+    }
+
+    .modal ul {
+      margin: 0 0 20px;
+      padding-left: 20px;
+    }
+
+    .modal li {
+      margin-bottom: 10px;
+      font-size: 0.92rem;
+    }
+
+    @media (max-width: 480px) {
+      .two-col {
+        grid-template-columns: 1fr;
+      }
+
+      .timer-display {
+        font-size: 2.5rem;
+      }
+
+      .session-bar {
+        flex-direction: column;
+        align-items: stretch;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="wrap">
+    <header>
+      <h1>Next Up</h1>
+      <p class="tagline">Add what's on your plate, weight it by importance and urgency, and let the app choose. No
+        deciding, no negotiating &mdash; just working.</p>
+      <button class="how-it-works-link" id="howItWorksBtn">How this works</button>
+    </header>
+
+    <div class="session-bar" id="sessionBar" style="display:none;"></div>
+
+    <div class="panel" id="decisionPanel"></div>
+
+    <div class="panel">
+      <h2>Add a task</h2>
+      <div class="form-grid">
+        <div>
+          <label for="taskName">Task</label>
+          <input type="text" id="taskName" placeholder="e.g. Write the quarterly report">
+        </div>
+        <div class="two-col">
+          <div>
+            <label for="importance">Importance</label>
+            <div class="slider-row">
+              <input type="range" id="importance" min="1" max="10" value="5">
+              <span class="slider-val" id="importanceVal">5</span>
+            </div>
+          </div>
+          <div>
+            <label for="urgency">Urgency</label>
+            <div class="slider-row">
+              <input type="range" id="urgency" min="1" max="10" value="5">
+              <span class="slider-val" id="urgencyVal">5</span>
+            </div>
+          </div>
+        </div>
+        <div>
+          <label for="duration">Work block (minutes)</label>
+          <input type="number" id="duration" min="1" max="180" value="25">
+        </div>
+        <div>
+          <label for="nextStep">Next step (optional)</label>
+          <input type="text" id="nextStep" placeholder="What's the very next move on this?">
+        </div>
+        <div>
+          <div class="checkbox-row">
+            <input type="checkbox" id="resistant">
+            <label for="resistant">I tend to resist or avoid this task</label>
+          </div>
+          <div class="sub-setting" id="resistantSetting" style="display:none;">
+            <label for="continueRule">When the timer ends, I should be&hellip;</label>
+            <select id="continueRule">
+              <option value="stop">Required to stop &mdash; move on no matter what</option>
+              <option value="allow">Allowed to keep going if I want to</option>
+            </select>
+          </div>
+        </div>
+        <div class="btn-row" style="justify-content:flex-start;">
+          <button class="btn btn-primary" id="addTaskBtn" style="flex:1;">Add task</button>
+          <button class="btn btn-outline" id="cancelEditBtn" style="display:none;">Cancel</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>Waiting to be picked</h2>
+      <div id="taskList"></div>
+    </div>
+
+    <div class="panel">
+      <h2>All completed tasks</h2>
+      <div id="completedLog"></div>
+    </div>
+
+    <div class="panel">
+      <h2>Your data</h2>
+      <p class="data-note">Everything is saved in this browser only. Export a backup file to keep it safe, or to move to
+        another device. Importing adds to what you already have; it never deletes anything.</p>
+      <div class="btn-row" style="justify-content:flex-start;">
+        <button class="btn btn-outline" id="exportBtn">Export backup</button>
+        <button class="btn btn-outline" id="importBtn">Import backup</button>
+        <input type="file" id="importFile" accept=".json,application/json" style="display:none;">
+      </div>
+      <p class="data-status" id="dataStatus"></p>
+    </div>
+
+    <p class="footer-note">Tasks and settings are saved in this browser only, on this device.</p>
+  </div>
+
+  <div class="modal-overlay" id="tutorialOverlay">
+    <div class="panel modal">
+      <h2>How Next Up works</h2>
+      <ul>
+        <li>Add every task on your plate, and rate how important and how urgent each one is.</li>
+        <li>Tap "Assign me a task." The app picks one for you &mdash; weighted toward what's important and urgent, but
+          never fully predictable.</li>
+        <li>A timer starts. Work until it ends, then decide: mark it done, or send it back to the pool.</li>
+        <li>Tend to avoid a task? Flag it as resistant and set a rule in advance &mdash; must stop, or allowed to keep
+          going &mdash; so future-you can't talk your way out of it.</li>
+        <li>Waiting on someone else? Pause a non-resistant task and it'll pick up right where you left off.</li>
+        <li>Your first assignment starts a session. Take breaks anytime, and end the session to see how long you worked
+          and what you finished.</li>
+      </ul>
+      <div class="btn-row"><button class="btn btn-primary" id="closeTutorialBtn">Got it &mdash; let's go</button></div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var STORAGE_KEY = 'nextup.tasks.v1';
+      var TUTORIAL_KEY = 'nextup.tutorialSeen.v1';
+      var state = { tasks: [], active: null, completedLog: [] }; // active: {id, endsAt(ms), remaining(ms), duration(ms), paused}
+      var session = { startedAt: null, ended: false, endedAt: null, workedMs: 0, onBreak: false, breakElapsed: 0, completed: [] };
+      var timerInterval = null;
+      var editingTaskId = null;
+      var audioCtx = null;
+
+      function loadState() {
+        try {
+          var raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            var parsed = JSON.parse(raw);
+            state.tasks = parsed.tasks || [];
+            state.completedLog = parsed.completedLog || [];
+          }
+        } catch (e) { console.warn('Could not load saved tasks', e); }
+      }
+      function saveTasks() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify({ tasks: state.tasks, completedLog: state.completedLog }));
+        } catch (e) { console.warn('Could not save tasks', e); }
+      }
+
+      function uid() { return Math.random().toString(36).slice(2, 10); }
+
+      function computeWeight(t) { return t.importance * t.urgency; }
+
+      function pendingTasks() { return state.tasks.filter(function (t) { return t.status === 'pending'; }); }
+
+      function pickWeighted(tasks) {
+        var weights = tasks.map(computeWeight);
+        var total = weights.reduce(function (a, b) { return a + b; }, 0);
+        var r = Math.random() * total;
+        var acc = 0;
+        for (var i = 0; i < tasks.length; i++) {
+          acc += weights[i];
+          if (r <= acc) return tasks[i];
+        }
+        return tasks[tasks.length - 1];
+      }
+
+      function fmtTime(ms) {
+        var totalSec = Math.max(0, Math.ceil(ms / 1000));
+        var m = Math.floor(totalSec / 60);
+        var s = totalSec % 60;
+        return m + ':' + (s < 10 ? '0' : '') + s;
+      }
+
+      function fmtDuration(ms) {
+        var totalSec = Math.max(0, Math.round(ms / 1000));
+        var h = Math.floor(totalSec / 3600);
+        var m = Math.floor((totalSec % 3600) / 60);
+        var s = totalSec % 60;
+        if (h > 0) return h + 'h ' + (m < 10 ? '0' : '') + m + 'm';
+        return m + 'm ' + (s < 10 ? '0' : '') + s + 's';
+      }
+
+      function playChime() {
+        try {
+          if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+          if (audioCtx.state === 'suspended') audioCtx.resume();
+          var now = audioCtx.currentTime;
+          [523.25, 659.25].forEach(function (freq, i) {
+            var osc = audioCtx.createOscillator();
+            var gain = audioCtx.createGain();
+            osc.type = 'sine';
+            osc.frequency.value = freq;
+            var start = now + i * 0.16;
+            gain.gain.setValueAtTime(0, start);
+            gain.gain.linearRampToValueAtTime(0.25, start + 0.02);
+            gain.gain.exponentialRampToValueAtTime(0.001, start + 0.35);
+            osc.connect(gain).connect(audioCtx.destination);
+            osc.start(start);
+            osc.stop(start + 0.4);
+          });
+        } catch (e) { /* audio not available; fail silently */ }
+      }
+
+      // ---------- Rendering ----------
+      function render() {
+        renderSessionBar();
+        renderDecisionPanel();
+        renderTaskList();
+        renderCompletedLog();
+      }
+
+      function renderSessionBar() {
+        var bar = document.getElementById('sessionBar');
+        if (!session.startedAt || session.ended) { bar.style.display = 'none'; bar.innerHTML = ''; return; }
+        bar.style.display = 'flex';
+        bar.innerHTML =
+          '<span class="session-clock" id="sessionClock">Session &middot; ' + fmtDuration(Date.now() - session.startedAt) + '</span>' +
+          '<span class="session-actions">' +
+          (session.onBreak ? '' : '<button class="btn btn-outline btn-sm" id="breakBtn">Take a break</button>') +
+          '<button class="btn btn-outline btn-sm" id="endSessionBtn">End session</button>' +
+          '</span>';
+        if (!session.onBreak) document.getElementById('breakBtn').onclick = takeBreak;
+        document.getElementById('endSessionBtn').onclick = endSession;
+      }
+
+      function renderDecisionPanel() {
+        var panel = document.getElementById('decisionPanel');
+        var pending = pendingTasks();
+
+        if (session.ended) {
+          var lengthMs = session.endedAt - session.startedAt;
+          var doneItems = session.completed.map(function (c) {
+            return '<li>' + escapeHtml(c.name) + '</li>';
+          }).join('');
+          panel.innerHTML =
+            '<p class="assigned-label">Session complete</p>' +
+            '<p class="assigned-name">Good work.</p>' +
+            '<div class="summary-stats">' +
+            '<div><div class="summary-stat-num">' + fmtDuration(lengthMs) + '</div><div class="summary-stat-label">Session length</div></div>' +
+            '<div><div class="summary-stat-num">' + fmtDuration(session.workedMs) + '</div><div class="summary-stat-label">Time worked</div></div>' +
+            '</div>' +
+            (session.completed.length
+              ? ('<ul class="summary-list">' + doneItems + '</ul>')
+              : '<p style="text-align:center;">Nothing marked complete this time &mdash; there\'s always next session.</p>') +
+            '<div class="btn-row"><button class="btn btn-primary" id="newSessionBtn">Start a new session</button></div>';
+          document.getElementById('newSessionBtn').onclick = startNewSession;
+          return;
+        }
+
+        if (session.onBreak) {
+          panel.innerHTML =
+            '<p class="assigned-label">On a break</p>' +
+            '<div class="timer-display" id="breakDisplay">' + fmtDuration(session.breakElapsed) + '</div>' +
+            '<div class="btn-row"><button class="btn btn-primary" id="endBreakBtn">Back to work</button></div>';
+          document.getElementById('endBreakBtn').onclick = endBreak;
+          return;
+        }
+
+        if (state.active && state.active.phase === 'running') {
+          var task = state.tasks.find(function (t) { return t.id === state.active.id; });
+
+          if (state.active.countUp) {
+            panel.innerHTML =
+              '<p class="assigned-label">Still going &mdash; nice work</p>' +
+              '<p class="assigned-name">' + escapeHtml(task.name) + '</p>' +
+              (task.nextStep ? '<p class="next-step-note">Next step: ' + escapeHtml(task.nextStep) + '</p>' : '') +
+              '<div class="timer-display" id="timerDisplay">' + fmtTime(state.active.elapsed) + '</div>' +
+              '<div class="btn-row">' +
+              '<button class="btn btn-success" id="doneEarlyBtn">Mark done</button>' +
+              '<button class="btn btn-outline" id="moveOnBtn">Move on, back to pool</button>' +
+              '</div>';
+            document.getElementById('doneEarlyBtn').onclick = function () { completeTask(task.id); };
+            document.getElementById('moveOnBtn').onclick = function () { returnToPool(task.id); };
+            return;
+          }
+
+          var pct = Math.max(0, Math.min(100, (state.active.remaining / state.active.duration) * 100));
+          panel.innerHTML =
+            '<p class="assigned-label">Working on</p>' +
+            '<p class="assigned-name">' + escapeHtml(task.name) + '</p>' +
+            (task.nextStep ? '<p class="next-step-note">Next step: ' + escapeHtml(task.nextStep) + '</p>' : '') +
+            '<div class="timer-display" id="timerDisplay">' + fmtTime(state.active.remaining) + '</div>' +
+            '<div class="progress-track"><div class="progress-fill" id="progressFill" style="width:' + pct + '%;"></div></div>' +
+            '<div class="btn-row">' +
+            '<button class="btn btn-success" id="doneEarlyBtn">Mark done</button>' +
+            (!task.resistant ? '<button class="btn btn-outline" id="pauseBtn">Pause &mdash; waiting on something</button>' : '') +
+            '</div>';
+          document.getElementById('doneEarlyBtn').onclick = function () { completeTask(task.id); };
+          if (!task.resistant) {
+            document.getElementById('pauseBtn').onclick = function () { pauseTask(task.id); };
+          }
+          return;
+        }
+
+        if (state.active && state.active.phase === 'ended') {
+          var task2 = state.tasks.find(function (t) { return t.id === state.active.id; });
+          var canContinue = task2.resistant && task2.continueRule === 'allow';
+          var msg;
+          if (task2.resistant && task2.continueRule === 'stop') {
+            msg = 'Time&rsquo;s up. You set this one to stop no matter what &mdash; step away now.';
+          } else if (canContinue) {
+            msg = 'Time&rsquo;s up. Keep going and the time since the timer ended counts, or hand the decision back to the app.';
+          } else {
+            msg = 'Time&rsquo;s up. Mark it done, or send it back to the pool for later.';
+          }
+          panel.innerHTML =
+            '<p class="assigned-label">Time&rsquo;s up</p>' +
+            '<p class="assigned-name">' + escapeHtml(task2.name) + '</p>' +
+            '<div class="inline-edit">' +
+            '<label for="nextStepEdit">Next step</label>' +
+            '<input type="text" id="nextStepEdit" placeholder="What\'s the very next move on this?" value="' + escapeHtml(task2.nextStep || '') + '">' +
+            '</div>' +
+            '<div class="btn-row">' +
+            '<button class="btn btn-success" id="markDoneBtn">Done &mdash; mark complete</button>' +
+            (canContinue ? '<button class="btn btn-primary" id="keepGoingBtn">Keep working</button>' : '') +
+            '<button class="btn btn-outline" id="nextTaskBtn">Move on, back to pool</button>' +
+            '</div>' +
+            '<p class="decision-note">' + msg + '</p>';
+          function saveNextStep() {
+            task2.nextStep = document.getElementById('nextStepEdit').value.trim();
+          }
+          document.getElementById('markDoneBtn').onclick = function () { saveNextStep(); completeTask(task2.id); };
+          document.getElementById('nextTaskBtn').onclick = function () { saveNextStep(); returnToPool(task2.id); };
+          if (canContinue) {
+            document.getElementById('keepGoingBtn').onclick = function () { saveNextStep(); extendTimer(task2); };
+          }
+          return;
+        }
+
+        if (pending.length === 0) {
+          panel.innerHTML = '<div class="decision-empty">' +
+            '<p>Nothing waiting to be picked yet. Add a task below and the app will take it from there.</p>' +
+            '</div>';
+          return;
+        }
+
+        panel.innerHTML = '<div class="decision-idle">' +
+          '<p>' + pending.length + ' task' + (pending.length === 1 ? '' : 's') + ' waiting. Ready to stop deciding?</p>' +
+          '<div class="btn-row"><button class="btn btn-primary" id="assignBtn">Assign me a task</button></div>' +
+          '</div>';
+        document.getElementById('assignBtn').onclick = assignTask;
+      }
+
+      function renderTaskList() {
+        var list = document.getElementById('taskList');
+        var pending = pendingTasks();
+        if (pending.length === 0) {
+          list.innerHTML = '<p class="empty-list">No tasks waiting right now.</p>';
+          return;
+        }
+        var maxWeight = Math.max.apply(null, pending.map(computeWeight));
+        list.innerHTML = pending.map(function (t) {
+          var pct = Math.round((computeWeight(t) / maxWeight) * 100);
+          var tag = t.resistant ? (t.continueRule === 'stop' ? 'Resistant &middot; hard stop' : 'Resistant &middot; can continue') : 'Flexible';
+          var pausedTag = (t.remainingMs != null) ? (' &middot; paused, ' + fmtTime(t.remainingMs) + ' left') : '';
+          return '<div class="task-row">' +
+            '<div class="task-info">' +
+            '<div class="task-name">' + escapeHtml(t.name) + '</div>' +
+            '<div class="task-meta">Importance ' + t.importance + ' &middot; Urgency ' + t.urgency + ' &middot; ' + t.durationMin + ' min &middot; ' + tag + pausedTag + '</div>' +
+            (t.nextStep ? '<div class="task-next-step">Next step: ' + escapeHtml(t.nextStep) + '</div>' : '') +
+            '<div class="weight-bar-track"><div class="weight-bar-fill" style="width:' + pct + '%;"></div></div>' +
+            '</div>' +
+            '<div class="task-actions">' +
+            '<button class="task-edit" data-id="' + t.id + '" title="Edit task">&#9998;</button>' +
+            '<button class="task-del" data-id="' + t.id + '" title="Remove task">&times;</button>' +
+            '</div>' +
+            '</div>';
+        }).join('');
+        Array.prototype.forEach.call(list.querySelectorAll('.task-del'), function (btn) {
+          btn.onclick = function () { deleteTask(btn.getAttribute('data-id')); };
+        });
+        Array.prototype.forEach.call(list.querySelectorAll('.task-edit'), function (btn) {
+          btn.onclick = function () { startEditTask(btn.getAttribute('data-id')); };
+        });
+      }
+
+      function renderCompletedLog() {
+        var log = document.getElementById('completedLog');
+        if (!state.completedLog.length) {
+          log.innerHTML = '<p class="empty-list">Nothing completed yet.</p>';
+          return;
+        }
+        log.innerHTML = '<div class="log-list">' + state.completedLog.map(function (c) {
+          var d = new Date(c.completedAt);
+          var dateStr = d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) + ' &middot; ' +
+            d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+          return '<div class="log-row"><span>' + escapeHtml(c.name) + '</span><span class="log-date">' + dateStr + '</span></div>';
+        }).join('') + '</div>';
+      }
+
+      function escapeHtml(s) {
+        return String(s).replace(/[&<>"']/g, function (c) {
+          return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+        });
+      }
+
+      // ---------- Actions ----------
+      function assignTask() {
+        var pending = pendingTasks();
+        if (pending.length === 0) return;
+        if (!session.startedAt) session.startedAt = Date.now();
+        var chosen = pickWeighted(pending);
+        chosen.status = 'active';
+        var fullDurationMs = chosen.durationMin * 60 * 1000;
+        var startMs = (chosen.remainingMs != null) ? chosen.remainingMs : fullDurationMs;
+        chosen.remainingMs = null;
+        state.active = { id: chosen.id, phase: 'running', remaining: startMs, duration: fullDurationMs };
+        saveTasks();
+        render();
+        startTicking();
+      }
+
+      function startTicking() {
+        if (timerInterval) clearInterval(timerInterval);
+        var last = Date.now();
+        timerInterval = setInterval(function () {
+          var now = Date.now();
+          var delta = now - last;
+          last = now;
+          tick(delta);
+        }, 250);
+      }
+
+      function tick(delta) {
+        if (session.startedAt && !session.ended) {
+          var sc = document.getElementById('sessionClock');
+          if (sc) sc.textContent = 'Session \u00b7 ' + fmtDuration(Date.now() - session.startedAt);
+        }
+
+        if (session.onBreak) {
+          session.breakElapsed += delta;
+          var bd = document.getElementById('breakDisplay');
+          if (bd) bd.textContent = fmtDuration(session.breakElapsed);
+          return;
+        }
+
+        if (state.active && state.active.phase === 'ended') {
+          state.active.idleMs = (state.active.idleMs || 0) + delta;
+          return;
+        }
+
+        if (!state.active || state.active.phase !== 'running') return;
+        session.workedMs += delta;
+
+        if (state.active.countUp) {
+          state.active.elapsed += delta;
+          var upDisplay = document.getElementById('timerDisplay');
+          if (upDisplay) upDisplay.textContent = fmtTime(state.active.elapsed);
+          return;
+        }
+
+        state.active.remaining -= delta;
+        if (state.active.remaining <= 0) {
+          state.active.remaining = 0;
+          state.active.phase = 'ended';
+          playChime();
+          render();
+          return;
+        }
+        var display = document.getElementById('timerDisplay');
+        var fill = document.getElementById('progressFill');
+        if (display) display.textContent = fmtTime(state.active.remaining);
+        if (fill) fill.style.width = Math.max(0, (state.active.remaining / state.active.duration) * 100) + '%';
+      }
+
+      function extendTimer(task) {
+        var idle = (state.active && state.active.id === task.id && state.active.idleMs) || 0;
+        session.workedMs += idle;
+        state.active = { id: task.id, phase: 'running', countUp: true, elapsed: idle };
+        render();
+        startTicking();
+      }
+
+      function completeTask(id) {
+        var t = state.tasks.find(function (t) { return t.id === id; });
+        if (t) {
+          t.status = 'done';
+          var completedAt = Date.now();
+          state.completedLog.unshift({ name: t.name, completedAt: completedAt });
+          if (session.startedAt && !session.ended) {
+            session.completed.push({ name: t.name, completedAt: completedAt });
+          }
+        }
+        state.tasks = state.tasks.filter(function (t) { return t.status !== 'done'; });
+        state.active = null;
+        saveTasks();
+        render();
+      }
+
+      function pauseTask(id) {
+        var t = state.tasks.find(function (t) { return t.id === id; });
+        if (t && state.active && state.active.id === id) {
+          t.remainingMs = state.active.remaining;
+          t.status = 'pending';
+        }
+        state.active = null;
+        saveTasks();
+        render();
+      }
+
+      function returnToPool(id) {
+        var t = state.tasks.find(function (t) { return t.id === id; });
+        if (t) t.status = 'pending';
+        state.active = null;
+        saveTasks();
+        render();
+      }
+
+      function deleteTask(id) {
+        state.tasks = state.tasks.filter(function (t) { return t.id !== id; });
+        if (state.active && state.active.id === id) {
+          state.active = null;
+        }
+        saveTasks();
+        render();
+      }
+
+      function takeBreak() {
+        session.onBreak = true;
+        session.breakElapsed = 0;
+        render();
+      }
+
+      function endBreak() {
+        session.onBreak = false;
+        render();
+      }
+
+      function endSession() {
+        if (state.active) {
+          var t = state.tasks.find(function (x) { return x.id === state.active.id; });
+          if (t) {
+            if (state.active.phase === 'running' && !state.active.countUp) {
+              t.remainingMs = state.active.remaining;
+            }
+            t.status = 'pending';
+          }
+          state.active = null;
+        }
+        session.onBreak = false;
+        session.ended = true;
+        session.endedAt = Date.now();
+        if (timerInterval) clearInterval(timerInterval);
+        saveTasks();
+        render();
+      }
+
+      function startNewSession() {
+        session = { startedAt: null, ended: false, endedAt: null, workedMs: 0, onBreak: false, breakElapsed: 0, completed: [] };
+        render();
+      }
+
+      function addTask() {
+        var name = document.getElementById('taskName').value.trim();
+        if (!name) return;
+        var importance = parseInt(document.getElementById('importance').value, 10);
+        var urgency = parseInt(document.getElementById('urgency').value, 10);
+        var durationMin = Math.max(1, parseInt(document.getElementById('duration').value, 10) || 25);
+        var nextStep = document.getElementById('nextStep').value.trim();
+        var resistant = document.getElementById('resistant').checked;
+        var continueRule = document.getElementById('continueRule').value;
+
+        if (editingTaskId) {
+          var existing = state.tasks.find(function (t) { return t.id === editingTaskId; });
+          if (existing) {
+            existing.name = name;
+            existing.importance = importance;
+            existing.urgency = urgency;
+            existing.durationMin = durationMin;
+            existing.nextStep = nextStep;
+            existing.resistant = resistant;
+            existing.continueRule = resistant ? continueRule : 'allow';
+          }
+          editingTaskId = null;
+        } else {
+          state.tasks.push({
+            id: uid(), name: name, importance: importance, urgency: urgency,
+            durationMin: durationMin, nextStep: nextStep, resistant: resistant,
+            continueRule: resistant ? continueRule : 'allow', status: 'pending'
+          });
+        }
+        saveTasks();
+        resetForm();
+        render();
+      }
+
+      function setDataStatus(msg, isError) {
+        var el = document.getElementById('dataStatus');
+        el.textContent = msg;
+        el.className = 'data-status' + (isError ? ' error' : '');
+      }
+
+      function exportData() {
+        var payload = {
+          app: 'next-up',
+          version: 1,
+          exportedAt: new Date().toISOString(),
+          tasks: state.tasks.map(function (t) {
+            var copy = Object.assign({}, t);
+            if (copy.status === 'active') copy.status = 'pending';
+            return copy;
+          }),
+          completedLog: state.completedLog
+        };
+        var blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement('a');
+        var stamp = new Date().toISOString().slice(0, 10);
+        a.href = url;
+        a.download = 'next-up-backup-' + stamp + '.json';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+        setDataStatus('Backup downloaded: ' + payload.tasks.length + ' task(s) and ' + payload.completedLog.length + ' completed item(s).');
+      }
+
+      function importData(file) {
+        var reader = new FileReader();
+        reader.onerror = function () { setDataStatus('Could not read that file.', true); };
+        reader.onload = function () {
+          var data;
+          try { data = JSON.parse(reader.result); } catch (e) {
+            setDataStatus('That file is not a valid backup.', true);
+            return;
+          }
+          if (!data || data.app !== 'next-up' || !Array.isArray(data.tasks) || !Array.isArray(data.completedLog)) {
+            setDataStatus('That does not look like a Next Up backup file.', true);
+            return;
+          }
+          var haveIds = {};
+          state.tasks.forEach(function (t) { haveIds[t.id] = true; });
+          var addedTasks = 0;
+          data.tasks.forEach(function (t) {
+            if (!t || typeof t.name !== 'string' || !t.id || haveIds[t.id]) return;
+            state.tasks.push({
+              id: String(t.id),
+              name: t.name,
+              importance: Math.min(10, Math.max(1, parseInt(t.importance, 10) || 5)),
+              urgency: Math.min(10, Math.max(1, parseInt(t.urgency, 10) || 5)),
+              durationMin: Math.max(1, parseInt(t.durationMin, 10) || 25),
+              nextStep: typeof t.nextStep === 'string' ? t.nextStep : '',
+              resistant: !!t.resistant,
+              continueRule: t.continueRule === 'allow' ? 'allow' : 'stop',
+              remainingMs: (typeof t.remainingMs === 'number') ? t.remainingMs : null,
+              status: 'pending'
+            });
+            haveIds[t.id] = true;
+            addedTasks++;
+          });
+          var haveLog = {};
+          state.completedLog.forEach(function (c) { haveLog[c.name + '|' + c.completedAt] = true; });
+          var addedLog = 0;
+          data.completedLog.forEach(function (c) {
+            if (!c || typeof c.name !== 'string' || typeof c.completedAt !== 'number') return;
+            var key = c.name + '|' + c.completedAt;
+            if (haveLog[key]) return;
+            state.completedLog.push({ name: c.name, completedAt: c.completedAt });
+            haveLog[key] = true;
+            addedLog++;
+          });
+          state.completedLog.sort(function (a, b) { return b.completedAt - a.completedAt; });
+          saveTasks();
+          render();
+          setDataStatus('Imported ' + addedTasks + ' new task(s) and ' + addedLog + ' completed item(s).');
+        };
+        reader.readAsText(file);
+      }
+
+      function resetForm() {
+        document.getElementById('taskName').value = '';
+        document.getElementById('importance').value = 5;
+        document.getElementById('importanceVal').textContent = '5';
+        document.getElementById('urgency').value = 5;
+        document.getElementById('urgencyVal').textContent = '5';
+        document.getElementById('duration').value = 25;
+        document.getElementById('nextStep').value = '';
+        document.getElementById('resistant').checked = false;
+        document.getElementById('resistantSetting').style.display = 'none';
+        document.getElementById('continueRule').value = 'stop';
+        document.getElementById('addTaskBtn').textContent = 'Add task';
+        document.getElementById('cancelEditBtn').style.display = 'none';
+        editingTaskId = null;
+      }
+
+      function startEditTask(id) {
+        var t = state.tasks.find(function (t) { return t.id === id; });
+        if (!t) return;
+        editingTaskId = id;
+        document.getElementById('taskName').value = t.name;
+        document.getElementById('importance').value = t.importance;
+        document.getElementById('importanceVal').textContent = t.importance;
+        document.getElementById('urgency').value = t.urgency;
+        document.getElementById('urgencyVal').textContent = t.urgency;
+        document.getElementById('duration').value = t.durationMin;
+        document.getElementById('nextStep').value = t.nextStep || '';
+        document.getElementById('resistant').checked = t.resistant;
+        document.getElementById('resistantSetting').style.display = t.resistant ? 'block' : 'none';
+        document.getElementById('continueRule').value = t.continueRule || 'stop';
+        document.getElementById('addTaskBtn').textContent = 'Save changes';
+        document.getElementById('cancelEditBtn').style.display = 'inline-block';
+        document.getElementById('taskName').scrollIntoView({ behavior: 'smooth', block: 'center' });
+        document.getElementById('taskName').focus();
+      }
+
+      // ---------- Wiring ----------
+      document.getElementById('importance').addEventListener('input', function (e) {
+        document.getElementById('importanceVal').textContent = e.target.value;
+      });
+      document.getElementById('urgency').addEventListener('input', function (e) {
+        document.getElementById('urgencyVal').textContent = e.target.value;
+      });
+      document.getElementById('resistant').addEventListener('change', function (e) {
+        document.getElementById('resistantSetting').style.display = e.target.checked ? 'block' : 'none';
+      });
+      document.getElementById('addTaskBtn').addEventListener('click', addTask);
+      document.getElementById('cancelEditBtn').addEventListener('click', resetForm);
+      document.getElementById('exportBtn').addEventListener('click', exportData);
+      document.getElementById('importBtn').addEventListener('click', function () {
+        document.getElementById('importFile').click();
+      });
+      document.getElementById('importFile').addEventListener('change', function (e) {
+        var file = e.target.files && e.target.files[0];
+        if (file) importData(file);
+        e.target.value = '';
+      });
+      document.addEventListener('click', function unlockAudio() {
+        try {
+          if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+          if (audioCtx.state === 'suspended') audioCtx.resume();
+        } catch (e) { /* ignore */ }
+        document.removeEventListener('click', unlockAudio);
+      }, { once: true });
+      document.getElementById('taskName').addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') addTask();
+      });
+
+      document.getElementById('howItWorksBtn').addEventListener('click', function () {
+        document.getElementById('tutorialOverlay').style.display = 'flex';
+      });
+      document.getElementById('closeTutorialBtn').addEventListener('click', function () {
+        document.getElementById('tutorialOverlay').style.display = 'none';
+        try { localStorage.setItem(TUTORIAL_KEY, '1'); } catch (e) { /* ignore */ }
+      });
+
+      loadState();
+      // Any task left mid-active from a previous session goes back to pending on reload.
+      state.tasks.forEach(function (t) { if (t.status === 'active') t.status = 'pending'; });
+      render();
+
+      try {
+        if (!localStorage.getItem(TUTORIAL_KEY)) {
+          document.getElementById('tutorialOverlay').style.display = 'flex';
+        }
+      } catch (e) {
+        document.getElementById('tutorialOverlay').style.display = 'flex';
+      }
+    })();
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
+  <script src="together.js"></script>
+</body>
+
+</html>
