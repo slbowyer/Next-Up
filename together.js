@@ -1,8 +1,8 @@
 /* Next Up: shared sessions. Name, status and timer are shared. A task name is sent only when you link it. */
 (function () {
     // Paste your two values from the Supabase dashboard here.
-    var SUPABASE_URL = 'https://YOUR-PROJECT.supabase.co';
-    var SUPABASE_KEY = 'YOUR-PUBLISHABLE-KEY';
+    var SUPABASE_URL = 'https://hhuvhlsiltvmuiqmtvgo.supabase.co';
+    var SUPABASE_KEY = 'sb_publishable_toPQLL3rJjSwmwITNKj5Mg_Y3rZTAqA';
   
     var panel = document.createElement('div');
     panel.className = 'panel';
