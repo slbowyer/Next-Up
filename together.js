@@ -3,7 +3,7 @@
     // Paste your two values from the Supabase dashboard here.
     var SUPABASE_URL = 'https://hhuvhlsiltvmuiqmtvgo.supabase.co';
     var SUPABASE_KEY = 'sb_publishable_toPQLL3rJjSwmwITNKj5Mg_Y3rZTAqA';
-    
+
     var panel = document.createElement('div');
     panel.className = 'panel';
     panel.innerHTML =
@@ -34,6 +34,52 @@
     var client, channel, me, code, roomStart, ticker;
     var myId = Math.random().toString(36).slice(2, 10);
     var links = {}; // link id -> task name
+  var partners = {}; // link id -> names of people who accepted
+
+  var style = document.createElement('style');
+  style.textContent = '[data-linked]::after { content: " - Linked with " attr(data-linked); }';
+  document.head.appendChild(style);
+
+  // Label linked tasks without changing their stored names.
+  function decorate() {
+    document.querySelectorAll('.assigned-name, .task-name').forEach(function (el) {
+      var names = [];
+      Object.keys(links).forEach(function (id) {
+        if (links[id] === el.textContent) names = names.concat(partners[id] || []);
+      });
+      var text = Array.from(new Set(names)).join(', ');
+      if (!text) el.removeAttribute('data-linked');
+      else if (el.getAttribute('data-linked') !== text) el.setAttribute('data-linked', text);
+    });
+  }
+
+  function send(event, payload) {
+    if (channel) channel.send({ type: 'broadcast', event: event, payload: payload });
+  }
+
+  function addPartner(msg) {
+    var p = msg.payload;
+    if (!links[p.id]) return;
+    partners[p.id] = partners[p.id] || [];
+    if (partners[p.id].indexOf(p.name) < 0) partners[p.id].push(p.name);
+    if (!p.reply) send('accept', { id: p.id, name: me.name, reply: true });
+    decorate();
+  }
+
+  // When I'm assigned a linked task, my partners get it too.
+  window.nextUpOnAssign = function (task, ms) {
+    Object.keys(links).forEach(function (id) {
+      if (links[id] === task && partners[id]) send('assign', { id: id, ms: ms, from: me.name });
+    });
+  };
+
+  function joinTask(msg) {
+    var p = msg.payload, task = links[p.id];
+    if (!task) return;
+    var ok = window.nextUpStart(p.ms, task, true);
+    say(ok ? p.from + ' started “' + task + '” with you.'
+      : p.from + ' started “' + task + '”, but you’re busy or on a break.', !ok);
+  }
     var peopleKey = '';
   
     function myTasks() {
@@ -98,10 +144,16 @@
       return true;
     }
   
-    function startBlock(minutes, who) {
-    var ok = window.nextUpStart && window.nextUpStart(minutes * 60000);
-    say(ok ? who + ' started a ' + minutes + '-minute block.'
-      : who + ' started a block, but you’re busy, on a break or have no tasks waiting.', !ok);
+    // People pick one after another, so linked partners can't land on different tasks.
+  function startBlock(minutes, who) {
+    var turn = Object.keys(channel.presenceState()).length ? Object.values(channel.presenceState())
+      .map(function (v) { return v[v.length - 1].id; }).sort().indexOf(myId) : 0;
+    setTimeout(function () {
+      if (!channel || activeLinks().length) return;
+      var ok = window.nextUpStart(minutes * 60000);
+      say(ok ? who + ' started a ' + minutes + '-minute block.'
+        : who + ' started a block, but you’re busy, on a break or have no tasks waiting.', !ok);
+    }, Math.max(0, turn) * 700);
   }
 
   function startTogether() {
@@ -125,7 +177,10 @@
           if (text === 'Accept') {
             if (!addCopy(data.task)) return;
             links[data.id] = data.task;
-            publish(true);
+          partners[data.id] = [data.from];
+          send('accept', { id: data.id, name: me.name });
+          publish(true);
+          decorate();
           }
           row.remove();
         };
@@ -200,6 +255,8 @@
       channel = client.channel('nextup-' + code);
       channel.on('presence', { event: 'sync' }, draw);
       channel.on('broadcast', { event: 'link' }, showInvite);
+    channel.on('broadcast', { event: 'accept' }, addPartner);
+    channel.on('broadcast', { event: 'assign' }, joinTask);
     channel.on('broadcast', { event: 'start' }, function (m) { startBlock(m.payload.minutes, m.payload.from); });
       say('Connecting…');
       channel.subscribe(function (state) {
@@ -221,7 +278,9 @@
       client.removeChannel(channel);
       channel = null;
       links = {};
-      peopleKey = '';
+    partners = {};
+    decorate();
+    peopleKey = '';
       $('tgInvites').textContent = '';
       $('tgRoom').style.display = 'none';
       $('tgJoin').style.display = '';
@@ -241,4 +300,6 @@
     $('tgCode').value = location.hash.slice(1);
     new MutationObserver(function () { publish(false); })
       .observe(decision, { childList: true });
+  new MutationObserver(decorate).observe(document.getElementById('taskList'), { childList: true });
+  new MutationObserver(decorate).observe(decision, { childList: true, subtree: true });
   })();

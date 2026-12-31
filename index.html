@@ -967,15 +967,17 @@
         var pending = pendingTasks();
         if (pending.length === 0) return;
         if (!session.startedAt) session.startedAt = Date.now();
-        var chosen = pickWeighted(pending);
+        var chosen = pending.find(function(t){ return t.name === request.name; }) || pickWeighted(pending);
         chosen.status = 'active';
         var fullDurationMs = chosen.durationMin * 60 * 1000;
         var startMs = (chosen.remainingMs != null) ? chosen.remainingMs : fullDurationMs;
         chosen.remainingMs = null;
         state.active = { id: chosen.id, phase: 'running', remaining: startMs, duration: fullDurationMs };
-        saveTasks();
-        render();
-        startTicking();
+    if (request.ms) state.active.remaining = state.active.duration = request.ms;
+    saveTasks();
+    render();
+    startTicking();
+    if (!request.quiet && window.nextUpOnAssign) window.nextUpOnAssign(chosen.name, state.active.remaining);
       }
 
       function startTicking() {
@@ -1272,12 +1274,14 @@
       }
 
       // Used by together.js: assign a task with a shared block length.
-  window.nextUpStart = function(ms) {
+  var request = {};
+  window.nextUpStart = function(ms, name, quiet) {
     if (session.ended) startNewSession();
     if (session.onBreak || state.active || !pendingTasks().length) return false;
+    if (name && !pendingTasks().some(function(t){ return t.name === name; })) return false;
+    request = { ms: ms, name: name, quiet: quiet };
     assignTask();
-    state.active.remaining = state.active.duration = ms;
-    render();
+    request = {};
     return true;
   };
 
@@ -1336,7 +1340,7 @@
     })();
   </script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
-  <script src="together.js?v=3"></script>
+  <script src="together.js?v=4"></script>
 </body>
 
 </html>
