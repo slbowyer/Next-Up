@@ -1271,7 +1271,17 @@
         document.getElementById('taskName').focus();
       }
 
-      // ---------- Wiring ----------
+      // Used by together.js: assign a task with a shared block length.
+  window.nextUpStart = function(ms) {
+    if (session.ended) startNewSession();
+    if (session.onBreak || state.active || !pendingTasks().length) return false;
+    assignTask();
+    state.active.remaining = state.active.duration = ms;
+    render();
+    return true;
+  };
+
+  // ---------- Wiring ----------
       document.getElementById('importance').addEventListener('input', function (e) {
         document.getElementById('importanceVal').textContent = e.target.value;
       });
@@ -1326,7 +1336,7 @@
     })();
   </script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
-  <script src="together.js"></script>
+  <script src="together.js?v=3"></script>
 </body>
 
 </html>

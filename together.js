@@ -3,7 +3,7 @@
     // Paste your two values from the Supabase dashboard here.
     var SUPABASE_URL = 'https://hhuvhlsiltvmuiqmtvgo.supabase.co';
     var SUPABASE_KEY = 'sb_publishable_toPQLL3rJjSwmwITNKj5Mg_Y3rZTAqA';
-  
+    
     var panel = document.createElement('div');
     panel.className = 'panel';
     panel.innerHTML =
@@ -16,6 +16,9 @@
       '<div id="tgRoom" style="display:none">' +
         '<p class="data-note" id="tgInfo"></p><div id="tgList"></div>' +
         '<div id="tgInvites"></div>' +
+      '<div class="form-grid" style="margin:14px 0"><label for="tgMins">Group block (minutes)</label>' +
+      '<input type="number" id="tgMins" min="1" max="180" value="25">' +
+      '<button class="btn btn-primary" id="tgStart">Start together</button></div>' +
         '<div class="form-grid"><label for="tgTask">Link a task with others</label><select id="tgTask"></select>' +
         '<div id="tgPeople"></div><button class="btn btn-outline btn-sm" id="tgLink">Send link invite</button></div>' +
         '<div class="btn-row"><button class="btn btn-outline btn-sm" id="tgCopy">Copy invite link</button>' +
@@ -95,7 +98,19 @@
       return true;
     }
   
-    function showInvite(msg) {
+    function startBlock(minutes, who) {
+    var ok = window.nextUpStart && window.nextUpStart(minutes * 60000);
+    say(ok ? who + ' started a ' + minutes + '-minute block.'
+      : who + ' started a block, but you’re busy, on a break or have no tasks waiting.', !ok);
+  }
+
+  function startTogether() {
+    var minutes = Math.min(180, Math.max(1, parseInt($('tgMins').value, 10) || 25));
+    channel.send({ type: 'broadcast', event: 'start', payload: { minutes: minutes, from: me.name } });
+    startBlock(minutes, me.name);
+  }
+
+  function showInvite(msg) {
       var data = msg.payload;
       if (data.to.indexOf(myId) < 0) return;
       var row = document.createElement('div');
@@ -185,6 +200,7 @@
       channel = client.channel('nextup-' + code);
       channel.on('presence', { event: 'sync' }, draw);
       channel.on('broadcast', { event: 'link' }, showInvite);
+    channel.on('broadcast', { event: 'start' }, function (m) { startBlock(m.payload.minutes, m.payload.from); });
       say('Connecting…');
       channel.subscribe(function (state) {
         if (state === 'SUBSCRIBED') {
@@ -214,6 +230,7 @@
   
     $('tgGo').onclick = join;
     $('tgLink').onclick = sendLink;
+  $('tgStart').onclick = startTogether;
     $('tgLeave').onclick = leave;
     $('tgCopy').onclick = function () {
       var link = location.href.split('#')[0] + '#' + code;
