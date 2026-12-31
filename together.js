@@ -1,8 +1,8 @@
-/* Next Up: shared sessions. Only name, status and timer are shared, never tasks. */
+/* Next Up: shared sessions. Name, status and timer are shared. A task name is sent only when you link it. */
 (function () {
     // Paste your two values from the Supabase dashboard here.
-    var SUPABASE_URL = 'https://hhuvhlsiltvmuiqmtvgo.supabase.co';
-    var SUPABASE_KEY = 'sb_publishable_toPQLL3rJjSwmwITNKj5Mg_Y3rZTAqA';
+    var SUPABASE_URL = 'https://YOUR-PROJECT.supabase.co';
+    var SUPABASE_KEY = 'YOUR-PUBLISHABLE-KEY';
   
     var panel = document.createElement('div');
     panel.className = 'panel';
@@ -15,6 +15,9 @@
       '</div>' +
       '<div id="tgRoom" style="display:none">' +
         '<p class="data-note" id="tgInfo"></p><div id="tgList"></div>' +
+        '<div id="tgInvites"></div>' +
+        '<div class="form-grid"><label for="tgTask">Link a task with others</label><select id="tgTask"></select>' +
+        '<div id="tgPeople"></div><button class="btn btn-outline btn-sm" id="tgLink">Send link invite</button></div>' +
         '<div class="btn-row"><button class="btn btn-outline btn-sm" id="tgCopy">Copy invite link</button>' +
         '<button class="btn btn-outline btn-sm" id="tgLeave">Leave</button></div>' +
       '</div>' +
@@ -26,6 +29,96 @@
     function say(text, bad) { $('tgMsg').textContent = text; $('tgMsg').className = 'data-status' + (bad ? ' error' : ''); }
   
     var client, channel, me, code, roomStart, ticker;
+    var myId = Math.random().toString(36).slice(2, 10);
+    var links = {}; // link id -> task name
+    var peopleKey = '';
+  
+    function myTasks() {
+      try { return JSON.parse(localStorage.getItem('nextup.tasks.v1')).tasks || []; }
+      catch (e) { return []; }
+    }
+  
+    // Link ids for the task I'm on now (ids only, no task names).
+    function activeLinks() {
+      var title = decision.querySelector('.assigned-name');
+      if (!title || !($('timerDisplay') || $('nextStepEdit'))) return [];
+      return Object.keys(links).filter(function (id) { return links[id] === title.textContent; });
+    }
+  
+    // Refresh the task and people pickers without losing what's selected.
+    function drawPickers(people) {
+      var select = $('tgTask'), chosen = select.value;
+      var names = myTasks().map(function (t) { return t.name; });
+      if (JSON.stringify(names) !== select.dataset.key) {
+        select.dataset.key = JSON.stringify(names);
+        select.textContent = '';
+        names.forEach(function (n) { select.add(new Option(n, n)); });
+        if (names.indexOf(chosen) > -1) select.value = chosen;
+      }
+      var others = people.filter(function (p) { return p.id !== myId; });
+      var key = JSON.stringify(others.map(function (p) { return [p.id, p.name]; }));
+      if (key === peopleKey) return;
+      peopleKey = key;
+      var box = $('tgPeople');
+      var ticked = Array.from(box.querySelectorAll('input:checked')).map(function (i) { return i.value; });
+      box.textContent = others.length ? '' : 'No one else is here yet.';
+      others.forEach(function (p) {
+        var label = document.createElement('label'), input = document.createElement('input');
+        input.type = 'checkbox';
+        input.value = p.id;
+        input.checked = ticked.indexOf(p.id) > -1;
+        label.append(input, ' ' + p.name);
+        box.appendChild(label);
+      });
+    }
+  
+    function sendLink() {
+      var task = $('tgTask').value;
+      var to = Array.from($('tgPeople').querySelectorAll('input:checked')).map(function (i) { return i.value; });
+      if (!task || !to.length) return say('Pick a task and at least one person.', true);
+      var id = Object.keys(links).find(function (k) { return links[k] === task; }) ||
+        Math.random().toString(36).slice(2, 10);
+      links[id] = task;
+      channel.send({ type: 'broadcast', event: 'link', payload: { id: id, task: task, from: me.name, to: to } });
+      publish(true);
+      say('Invite sent.');
+    }
+  
+    function addCopy(name) {
+      if (myTasks().some(function (t) { return t.name === name; })) return true;
+      if ($('taskName').value || $('cancelEditBtn').style.display !== 'none') {
+        say('Finish or clear the task form first, then accept.', true);
+        return false;
+      }
+      $('taskName').value = name;
+      $('addTaskBtn').click(); // uses the form's default settings
+      return true;
+    }
+  
+    function showInvite(msg) {
+      var data = msg.payload;
+      if (data.to.indexOf(myId) < 0) return;
+      var row = document.createElement('div');
+      row.className = 'log-row';
+      row.textContent = data.from + ' wants to link “' + data.task + '” with you';
+      var actions = document.createElement('span');
+      ['Accept', 'Decline'].forEach(function (text) {
+        var b = document.createElement('button');
+        b.className = 'btn btn-outline btn-sm';
+        b.textContent = text;
+        b.onclick = function () {
+          if (text === 'Accept') {
+            if (!addCopy(data.task)) return;
+            links[data.id] = data.task;
+            publish(true);
+          }
+          row.remove();
+        };
+        actions.appendChild(b);
+      });
+      row.appendChild(actions);
+      $('tgInvites').appendChild(row);
+    }
   
     // Work out my status from what the timer panel is showing.
     function readStatus() {
@@ -44,9 +137,10 @@
       if (!channel) return;
       var now = readStatus();
       var changed = now.status !== me.status ||
-        Math.abs((now.endsAt || 0) - (me.endsAt || 0)) > 2000;
+        Math.abs((now.endsAt || 0) - (me.endsAt || 0)) > 2000 ||
+        String(activeLinks()) !== String(me.links || []);
       if (!changed && !force) return;
-      me = { name: me.name, status: now.status, endsAt: now.endsAt, since: now.since, roomStart: roomStart };
+      me = { id: myId, links: activeLinks(), name: me.name, status: now.status, endsAt: now.endsAt, since: now.since, roomStart: roomStart };
       channel.track(me);
     }
   
@@ -59,6 +153,7 @@
       if (!channel) return;
       var people = Object.values(channel.presenceState()).map(function (v) { return v[v.length - 1]; });
       people.forEach(function (p) { if (p.roomStart < roomStart) roomStart = p.roomStart; });
+      drawPickers(people);
       $('tgInfo').textContent = 'Room ' + code + ' · together for ' + clock(Date.now() - roomStart);
       var list = $('tgList');
       list.textContent = '';
@@ -66,6 +161,8 @@
         var label = { idle: 'Between tasks', break: 'On a break', timeup: 'Time’s up' }[p.status];
         if (p.status === 'working') label = p.endsAt > Date.now() ? 'Working · ' + clock(p.endsAt - Date.now()) : 'Time’s up';
         if (p.status === 'overtime') label = 'Still going · ' + clock(Date.now() - p.since);
+        var shared = p.id !== myId && (p.links || []).find(function (id) { return links[id]; });
+        if (shared) label += ' · on “' + links[shared] + '” with you';
         var row = document.createElement('div');
         row.className = 'log-row';
         [p.name, label || ''].forEach(function (text) {
@@ -87,6 +184,7 @@
       roomStart = Date.now();
       channel = client.channel('nextup-' + code);
       channel.on('presence', { event: 'sync' }, draw);
+      channel.on('broadcast', { event: 'link' }, showInvite);
       say('Connecting…');
       channel.subscribe(function (state) {
         if (state === 'SUBSCRIBED') {
@@ -106,12 +204,16 @@
       clearInterval(ticker);
       client.removeChannel(channel);
       channel = null;
+      links = {};
+      peopleKey = '';
+      $('tgInvites').textContent = '';
       $('tgRoom').style.display = 'none';
       $('tgJoin').style.display = '';
       say('');
     }
   
     $('tgGo').onclick = join;
+    $('tgLink').onclick = sendLink;
     $('tgLeave').onclick = leave;
     $('tgCopy').onclick = function () {
       var link = location.href.split('#')[0] + '#' + code;
