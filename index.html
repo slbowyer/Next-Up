@@ -964,7 +964,7 @@
 
       // ---------- Actions ----------
       function assignTask() {
-        var pending = pendingTasks();
+    var pending = pendingTasks().filter(function(t){ return t.name === request.name || !window.nextUpAllowed || window.nextUpAllowed(t.name); });
         if (pending.length === 0) return;
         if (!session.startedAt) session.startedAt = Date.now();
         var chosen = pending.find(function(t){ return t.name === request.name; }) || pickWeighted(pending);
@@ -1041,8 +1041,9 @@
         startTicking();
       }
 
-      function completeTask(id) {
-        var t = state.tasks.find(function (t) { return t.id === id; });
+      function completeTask(id, fromPartner) {
+    var t = state.tasks.find(function(t){ return t.id === id; });
+    if (t && !fromPartner && window.nextUpOnDone) window.nextUpOnDone(t.name);
         if (t) {
           t.status = 'done';
           var completedAt = Date.now();
@@ -1052,12 +1053,27 @@
           }
         }
         state.tasks = state.tasks.filter(function (t) { return t.status !== 'done'; });
-        state.active = null;
-        saveTasks();
-        render();
-      }
+        if (state.active && state.active.id === id) state.active = null;
+    saveTasks();
+    render();
+  }
 
-      function pauseTask(id) {
+  // A partner finished a linked task.
+  window.nextUpDone = function(name) {
+    var t = state.tasks.find(function(x){ return x.name === name; });
+    if (t) completeTask(t.id, true);
+  };
+
+  // A partner stopped, so stop too, keeping any time left.
+  window.nextUpStop = function() {
+    var a = state.active;
+    if (!a || a.phase !== 'running') return;
+    if (a.countUp) returnToPool(a.id); else pauseTask(a.id);
+    session.onBreak = false;
+    render();
+  };
+
+  function pauseTask(id) {
         var t = state.tasks.find(function (t) { return t.id === id; });
         if (t && state.active && state.active.id === id) {
           t.remainingMs = state.active.remaining;
@@ -1340,7 +1356,7 @@
     })();
   </script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
-  <script src="together.js?v=4"></script>
+  <script src="together.js?v=5"></script>
 </body>
 
 </html>

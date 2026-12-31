@@ -24,7 +24,8 @@
         '<div class="btn-row"><button class="btn btn-outline btn-sm" id="tgCopy">Copy invite link</button>' +
         '<button class="btn btn-outline btn-sm" id="tgLeave">Leave</button></div>' +
       '</div>' +
-      '<p class="data-status" id="tgMsg"></p>';
+      '<button class="how-it-works-link" id="tgUnlink">Remove all my task links</button>' +
+    '<p class="data-status" id="tgMsg"></p>';
     var decision = document.getElementById('decisionPanel');
     decision.parentNode.insertBefore(panel, decision.nextSibling);
   
@@ -35,6 +36,63 @@
     var myId = Math.random().toString(36).slice(2, 10);
     var links = {}; // link id -> task name
   var partners = {}; // link id -> names of people who accepted
+  var STORE = 'nextup.links.v1', missingSince = 0;
+  try {
+    var saved = JSON.parse(localStorage.getItem(STORE)) || {};
+    links = saved.links || {};
+    partners = saved.partners || {};
+  } catch (e) {}
+  function saveLinks() {
+    try { localStorage.setItem(STORE, JSON.stringify({ links: links, partners: partners })); } catch (e) {}
+  }
+
+  function people() {
+    return channel ? Object.values(channel.presenceState()).map(function (v) { return v[v.length - 1]; }) : [];
+  }
+
+  // A linked task is only pickable when every partner is here and free.
+  window.nextUpAllowed = function (task) {
+    var here = people();
+    var ok = Object.keys(links).every(function (id) {
+      if (links[id] !== task || !partners[id]) return true;
+      return partners[id].every(function (name) {
+        return here.some(function (p) { return p.name === name && p.status === 'idle' && (p.holds || []).indexOf(id) > -1; });
+      });
+    });
+    if (!ok) say('“' + task + '” is locked until everyone linked is here and free.');
+    return ok;
+  };
+
+  window.nextUpOnDone = function (task) {
+    Object.keys(links).forEach(function (id) {
+      if (links[id] === task) send('done', { id: id });
+    });
+  };
+
+  // Stop my timer if a partner isn't working on the same task.
+  function checkPartners() {
+    var alone = $('timerDisplay') && activeLinks().some(function (id) {
+      return (partners[id] || []).some(function (name) {
+        return !people().some(function (p) { return p.name === name && (p.links || []).indexOf(id) > -1; });
+      });
+    });
+    if (!alone) { missingSince = 0; return; }
+    missingSince = missingSince || Date.now();
+    if (Date.now() - missingSince > 6000) {
+      missingSince = 0;
+      window.nextUpStop();
+      say('Stopped: a linked partner isn’t working on it.', true);
+    }
+  }
+
+  function unlinkAll() {
+    links = {};
+    partners = {};
+    saveLinks();
+    decorate();
+    publish(true);
+    say('All your links are removed.');
+  }
 
   var style = document.createElement('style');
   style.textContent = '[data-linked]::after { content: " - Linked with " attr(data-linked); }';
@@ -42,6 +100,7 @@
 
   // Label linked tasks without changing their stored names.
   function decorate() {
+    saveLinks();
     document.querySelectorAll('.assigned-name, .task-name').forEach(function (el) {
       var names = [];
       Object.keys(links).forEach(function (id) {
@@ -208,9 +267,10 @@
       var now = readStatus();
       var changed = now.status !== me.status ||
         Math.abs((now.endsAt || 0) - (me.endsAt || 0)) > 2000 ||
-        String(activeLinks()) !== String(me.links || []);
+        String(activeLinks()) !== String(me.links || []) ||
+      String(Object.keys(links)) !== String(me.holds || []);
       if (!changed && !force) return;
-      me = { id: myId, links: activeLinks(), name: me.name, status: now.status, endsAt: now.endsAt, since: now.since, roomStart: roomStart };
+      me = { id: myId, holds: Object.keys(links), links: activeLinks(), name: me.name, status: now.status, endsAt: now.endsAt, since: now.since, roomStart: roomStart };
       channel.track(me);
     }
   
@@ -257,6 +317,9 @@
       channel.on('broadcast', { event: 'link' }, showInvite);
     channel.on('broadcast', { event: 'accept' }, addPartner);
     channel.on('broadcast', { event: 'assign' }, joinTask);
+    channel.on('broadcast', { event: 'done' }, function (m) {
+      if (links[m.payload.id]) window.nextUpDone(links[m.payload.id]);
+    });
     channel.on('broadcast', { event: 'start' }, function (m) { startBlock(m.payload.minutes, m.payload.from); });
       say('Connecting…');
       channel.subscribe(function (state) {
@@ -266,7 +329,7 @@
           $('tgRoom').style.display = 'block';
           publish(true);
           clearInterval(ticker);
-          ticker = setInterval(function () { publish(false); draw(); }, 1000);
+          ticker = setInterval(function () { publish(false); draw(); checkPartners(); }, 1000);
         } else if (state === 'CHANNEL_ERROR' || state === 'TIMED_OUT') {
           say('Connection problem. Check your internet and Supabase values.', true);
         }
@@ -277,9 +340,7 @@
       clearInterval(ticker);
       client.removeChannel(channel);
       channel = null;
-      links = {};
-    partners = {};
-    decorate();
+      if ($('timerDisplay') && activeLinks().length) window.nextUpStop();
     peopleKey = '';
       $('tgInvites').textContent = '';
       $('tgRoom').style.display = 'none';
@@ -290,6 +351,8 @@
     $('tgGo').onclick = join;
     $('tgLink').onclick = sendLink;
   $('tgStart').onclick = startTogether;
+  $('tgUnlink').onclick = unlinkAll;
+  decorate();
     $('tgLeave').onclick = leave;
     $('tgCopy').onclick = function () {
       var link = location.href.split('#')[0] + '#' + code;
