@@ -9,7 +9,7 @@
     panel.innerHTML =
       '<div class="tg-head"><h2>Work together</h2><div id="tgHead" style="display:none">' +
     '<button class="btn btn-outline btn-sm" id="tgCopy">Copy invite link</button>' +
-    '<button class="btn btn-outline btn-sm" id="tgLeave">Leave</button></div></div>' +
+    '<button class="btn btn-danger btn-sm" id="tgLeave">Leave</button></div></div>' +
       '<div id="tgJoin" class="form-grid">' +
         '<input type="text" id="tgName" maxlength="24" placeholder="Your name" aria-label="Your name">' +
         '<input type="text" id="tgCode" maxlength="12" placeholder="Room code (leave blank to start one)" aria-label="Room code">' +
@@ -111,7 +111,9 @@
     '.tg-invite span{display:flex;gap:8px;margin-top:10px}',
     '.tg-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:16px}',
     '.tg-head h2{margin:0}',
-    '#tgHead{gap:8px}'
+    '#tgHead{gap:8px}',
+    '#tgHead .btn{padding:9px 16px;font-size:.9rem}',
+    '#tgLeave{background:rgba(201,80,72,.12)}'
   ].join('');
   document.head.appendChild(style);
 
