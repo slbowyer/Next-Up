@@ -19,8 +19,8 @@
       '<div class="form-grid" style="margin:14px 0"><label for="tgMins">Group block (minutes)</label>' +
       '<input type="number" id="tgMins" min="1" max="180" value="25">' +
       '<button class="btn btn-primary" id="tgStart">Start together</button></div>' +
-        '<div class="form-grid"><label for="tgTask">Link a task with others</label><select id="tgTask"></select>' +
-        '<div id="tgPeople"></div><button class="btn btn-outline btn-sm" id="tgLink">Send link invite</button></div>' +
+        '<div class="tg-section"><h3>Link a task</h3><select id="tgTask" aria-label="Task to link"></select>' +
+        '<div id="tgPeople"></div><button class="btn btn-primary" id="tgLink">Send invite</button></div>' +
         '<div class="btn-row"><button class="btn btn-outline btn-sm" id="tgCopy">Copy invite link</button>' +
         '<button class="btn btn-outline btn-sm" id="tgLeave">Leave</button></div>' +
       '</div>' +
@@ -95,7 +95,20 @@
   }
 
   var style = document.createElement('style');
-  style.textContent = '[data-linked]::after { content: " - Linked with " attr(data-linked); }';
+  style.textContent = [
+    '[data-linked]::after{content:"Linked with " attr(data-linked);display:table;margin:6px 0 0;padding:3px 10px;border-radius:99px;background:var(--accent-soft);color:var(--accent);font:600 .75rem/1.4 Inter,system-ui,sans-serif}',
+    '.assigned-name[data-linked]::after{margin:10px auto 0}',
+    '.tg-section{border-top:1px solid var(--border);margin-top:18px;padding-top:18px;display:grid;gap:12px}',
+    '.tg-section h3{margin:0;font:600 1rem Fraunces,serif}',
+    '#tgPeople{display:flex;flex-wrap:wrap;gap:8px;font-size:.85rem;color:var(--text-muted)}',
+    '#tgPeople label{margin:0;padding:7px 14px;border:1px solid var(--border);border-radius:99px;color:var(--text);cursor:pointer}',
+    '#tgPeople label:has(:checked){background:var(--accent-soft);border-color:var(--accent)}',
+    '#tgPeople input{position:absolute;opacity:0}',
+    '#tgPeople label:has(:checked)::before{content:"✓ ";color:var(--accent)}',
+    '#tgPeople label:has(:focus-visible){outline:2px solid var(--accent);outline-offset:2px}',
+    '.tg-invite{margin-top:14px;padding:14px;border:1px solid var(--accent);border-radius:10px;background:var(--accent-soft);font-size:.9rem}',
+    '.tg-invite span{display:flex;gap:8px;margin-top:10px}'
+  ].join('');
   document.head.appendChild(style);
 
   // Label linked tasks without changing their stored names.
@@ -225,12 +238,12 @@
       var data = msg.payload;
       if (data.to.indexOf(myId) < 0) return;
       var row = document.createElement('div');
-      row.className = 'log-row';
-      row.textContent = data.from + ' wants to link “' + data.task + '” with you';
+      row.className = 'tg-invite';
+    row.textContent = data.from + ' wants to link “' + data.task + '” with you';
       var actions = document.createElement('span');
       ['Accept', 'Decline'].forEach(function (text) {
         var b = document.createElement('button');
-        b.className = 'btn btn-outline btn-sm';
+        b.className = 'btn btn-sm ' + (text === 'Accept' ? 'btn-primary' : 'btn-outline');
         b.textContent = text;
         b.onclick = function () {
           if (text === 'Accept') {
