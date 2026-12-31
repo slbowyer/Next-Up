@@ -7,7 +7,9 @@
     var panel = document.createElement('div');
     panel.className = 'panel';
     panel.innerHTML =
-      '<h2>Work together</h2>' +
+      '<div class="tg-head"><h2>Work together</h2><div id="tgHead" style="display:none">' +
+    '<button class="btn btn-outline btn-sm" id="tgCopy">Copy invite link</button>' +
+    '<button class="btn btn-outline btn-sm" id="tgLeave">Leave</button></div></div>' +
       '<div id="tgJoin" class="form-grid">' +
         '<input type="text" id="tgName" maxlength="24" placeholder="Your name" aria-label="Your name">' +
         '<input type="text" id="tgCode" maxlength="12" placeholder="Room code (leave blank to start one)" aria-label="Room code">' +
@@ -21,8 +23,7 @@
       '<button class="btn btn-primary" id="tgStart">Start together</button></div>' +
         '<div class="tg-section"><h3>Link a task</h3><select id="tgTask" aria-label="Task to link"></select>' +
         '<div id="tgPeople"></div><button class="btn btn-primary" id="tgLink">Send invite</button></div>' +
-        '<div class="btn-row"><button class="btn btn-outline btn-sm" id="tgCopy">Copy invite link</button>' +
-        '<button class="btn btn-outline btn-sm" id="tgLeave">Leave</button></div>' +
+        
       '</div>' +
       '<button class="how-it-works-link" id="tgUnlink">Remove all my task links</button>' +
     '<p class="data-status" id="tgMsg"></p>';
@@ -107,7 +108,10 @@
     '#tgPeople label:has(:checked)::before{content:"✓ ";color:var(--accent)}',
     '#tgPeople label:has(:focus-visible){outline:2px solid var(--accent);outline-offset:2px}',
     '.tg-invite{margin-top:14px;padding:14px;border:1px solid var(--accent);border-radius:10px;background:var(--accent-soft);font-size:.9rem}',
-    '.tg-invite span{display:flex;gap:8px;margin-top:10px}'
+    '.tg-invite span{display:flex;gap:8px;margin-top:10px}',
+    '.tg-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:16px}',
+    '.tg-head h2{margin:0}',
+    '#tgHead{gap:8px}'
   ].join('');
   document.head.appendChild(style);
 
@@ -340,6 +344,7 @@
           say('');
           $('tgJoin').style.display = 'none';
           $('tgRoom').style.display = 'block';
+        $('tgHead').style.display = 'flex';
           publish(true);
           clearInterval(ticker);
           ticker = setInterval(function () { publish(false); draw(); checkPartners(); }, 1000);
@@ -357,6 +362,7 @@
     peopleKey = '';
       $('tgInvites').textContent = '';
       $('tgRoom').style.display = 'none';
+    $('tgHead').style.display = 'none';
       $('tgJoin').style.display = '';
       say('');
     }
